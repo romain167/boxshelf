@@ -131,6 +131,10 @@
     for (const list of byDir.values()) for (const f of list) { const owned = COMP[f.ext]; if (!owned) continue;
       const stem = f.name.replace(/\.[^.]+$/, '').toLowerCase();
       for (const g of list) if (g !== f && owned.includes(g.ext) && (f.ext !== 'm3u' || g.name.toLowerCase().startsWith(stem.replace(/\s*\(dis[ck] \d+\)/i, '').slice(0, 12)))) hidden.add(g); }
+    // (fork) Peanuts Native only plays the games it prepared (.nup): under a Peanuts folder a .nsp / .xci / .nsz / .xcz is
+    // what an import starts from, not a game (handed to Peanuts it stops on "has no main.npdm"), so it gets no box and the
+    // .nup beside it is the game's only box
+    if (s.id === 'sw') for (const f of files) if (!f.isDir && /^(nsp|xci|nsz|xcz)$/i.test(String(f.ext || '')) && nativeEmuOf(f) === 'peanuts') hidden.add(f);
     const games = new Map();
     for (const f of files) {
       const nup = f.ext === 'nup'; // (fork) a .nup holds the base and its updates in one file: never skipped as "an update"
