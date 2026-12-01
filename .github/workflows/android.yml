@@ -1,11 +1,13 @@
 # Fork build (romain167): builds the Boxshelf APK for the AYN Thor on every push, no device test.
 # Download: Actions -> "Android APK" -> latest run -> Artifacts -> Boxshelf-thor
+# On the peanuts-banana branch each build is also published as a release (tag thor-build-<run number> = the APK's
+# versionCode), so the Thor tool on the PC can see a newer build and install it over the old one.
 name: Android APK
 on:
   push:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-24.04
@@ -43,3 +45,12 @@ jobs:
           name: Boxshelf-thor
           path: out/*.apk
           retention-days: 30
+      - name: Publish the build as a release (peanuts-banana)
+        if: github.ref == 'refs/heads/peanuts-banana'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "thor-build-${GITHUB_RUN_NUMBER}" out/*.apk \
+            --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" --latest \
+            --title "Boxshelf Thor build ${GITHUB_RUN_NUMBER}" \
+            --notes "Built from ${GITHUB_SHA::7} on peanuts-banana. Installs over the previous build (same signing key), settings kept."
