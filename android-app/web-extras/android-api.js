@@ -106,6 +106,7 @@
   // Native when its path says "banana"; a .nsp / .xci under a folder named for one of them goes there too; the rest is Eden
   // (Details → Emulator still picks another app for one game)
   function nativeEmuOf(f) { const p = String(f.path || '').toLowerCase(), banana = /banana/.test(p), peanuts = /peanut/.test(p);
+    if (f.ext === 'nutshell') return 'peanuts'; // (fork) Peanuts Native's Frontend folder entry: started by its title ID
     if (f.isDir || f.ext === 'nup') return banana ? 'banana' : 'peanuts';
     return banana ? 'banana' : peanuts ? 'peanuts' : ''; }
   // failed (optional): the folders that couldn't be read this time (no permission, SD card out) are added to it
@@ -135,9 +136,15 @@
     // what an import starts from, not a game (handed to Peanuts it stops on "has no main.npdm"), so it gets no box and the
     // .nup beside it is the game's only box
     if (s.id === 'sw') for (const f of files) if (!f.isDir && /^(nsp|xci|nsz|xcz)$/i.test(String(f.ext || '')) && nativeEmuOf(f) === 'peanuts') hidden.add(f);
+    // (fork) Peanuts Native's Frontend folder (Settings > Library > Add folder > Frontend) keeps one "<name> [<title ID>].nutshell"
+    // per game that is ready to play, and starts it by its title ID wherever its build lives (title ID folders, direct
+    // builds with no .nup). When those entries are there they are the Peanuts games: the .nup files, build folders and
+    // dumps under the Peanuts folders get no box of their own (no doubles, no folder handed to Peanuts that it can't start)
+    if (s.id === 'sw' && files.some(f => f.ext === 'nutshell'))
+      for (const f of files) if (f.ext !== 'nutshell' && /peanut/i.test(String(f.path || '')) && !/banana/i.test(String(f.path || ''))) hidden.add(f);
     const games = new Map();
     for (const f of files) {
-      const nup = f.ext === 'nup'; // (fork) a .nup holds the base and its updates in one file: never skipped as "an update"
+      const nup = f.ext === 'nup' || f.ext === 'nutshell'; // (fork) a .nup (or a Peanuts entry) holds the base and its updates: never skipped as "an update"
       if (hidden.has(f) || (!f.isDir && (!s.extensions.includes(f.ext) || (!nup && T.skipFile(f.name))))) continue;
       const info = T.cleanTitle(f.isDir ? f.name + '.dir' : f.name, { updateWords: s.id === 'sw' && !nup });
       if (nup) { info.extra = false; info.title = info.title.replace(/\s*\+\s*update\b.*$/i, '').trim() || info.title; }
