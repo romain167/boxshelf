@@ -209,6 +209,28 @@
   }
   addEventListener('bs-ctx', () => ctxSoon());
 
+  // (romain.17) Android's keyboard pinned on the AYN Thor's bottom screen: Boxshelf's bottom page covered it, so typing in a
+  // search or a name field on the top screen showed no keyboard. While a text field has the focus the bottom page steps
+  // aside (just for now, the Settings choice isn't touched), and comes back a moment after the typing ends.
+  let kbAway = false, kbT = 0;
+  const editable = el => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA'
+    || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|range|color|file|submit|reset|image|hidden)$/i.test(el.type || '')));
+  addEventListener('focusin', e => {
+    if (!editable(e.target)) return;
+    clearTimeout(kbT);
+    if (kbAway || !st.available || !st.enabled || !st.shown) return;
+    kbAway = true; log('keyboard: bottom page steps aside');
+    N.bottomHide({ remember: false }).catch(() => {});
+  }, true);
+  addEventListener('focusout', () => {
+    clearTimeout(kbT);
+    kbT = setTimeout(() => {
+      if (!kbAway || editable(document.activeElement)) return;
+      kbAway = false; log('keyboard: bottom page back');
+      N.bottomShow({ remember: false }).then(refresh).then(() => sendSoon(true)).catch(() => {});
+    }, 400);
+  }, true);
+
   listen('bottomChange', () => refresh());
   addEventListener('bs-select', () => sendSoon());
   // (0.3.2) another theme on the top screen: the bottom screen follows (the body's theme-* class; other class changes cost a string compare)
